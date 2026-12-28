@@ -1,8 +1,8 @@
 namespace BnsNewsRss.Middleware;
 
 /// <summary>
-///     Logs every 404 as a warning, and any other response for a path that was not mapped at startup as an error:
-///     nothing but the mapped paths is supposed to answer.
+///     Logs an error when a path that was not mapped at startup returns anything but 404: nothing but the mapped
+///     paths is supposed to answer. The 404s themselves are already warnings in the Cloud Run request log.
 /// </summary>
 public class ResponseLoggingMiddleware
 {
@@ -26,10 +26,7 @@ public class ResponseLoggingMiddleware
         await _next(context);
 
         var statusCode = context.Response.StatusCode;
-        if (statusCode == StatusCodes.Status404NotFound)
-            _logger.LogWarning("{Method} {Path} from {Ip} returned 404.",
-                context.Request.Method, context.Request.Path.ToUriComponent(), context.Connection.RemoteIpAddress);
-        else if (!isMapped)
+        if (!isMapped && statusCode != StatusCodes.Status404NotFound)
             _logger.LogError("Unmapped path answered: {Method} {Path} from {Ip} returned {StatusCode}.",
                 context.Request.Method, context.Request.Path.ToUriComponent(), context.Connection.RemoteIpAddress,
                 statusCode);

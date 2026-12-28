@@ -5,6 +5,7 @@ using BnsNewsRss.Middleware;
 using BnsNewsRss.Models;
 using BnsNewsRss.Services;
 using dotenv.net;
+using Google.Cloud.Logging.Console;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.FileProviders;
@@ -23,6 +24,11 @@ public class Program
         DotEnv.Load(new DotEnvOptions(probeForEnv: true, probeLevelsToSearch: 4, overwriteExistingVars: false, trimValues: true));
 
         var builder = WebApplication.CreateBuilder(args);
+
+        // Google Cloud Logging shows plain console lines without a severity, so errors would not be marked as errors.
+        // K_SERVICE is always set on Cloud Run; elsewhere the normal readable console output is kept.
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("K_SERVICE")))
+            builder.Logging.AddGoogleCloudConsole();
 
         builder.Services.AddHttpClient();
         builder.Services.AddHttpClient(WordPressImportNotifierService.HttpClientName, client =>
